@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pennsylvania Board of Pardons – Voting Patterns Dashboard</title>
+
+  <!-- React -->
+  <!-- React -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Recharts (UMD, GitHub Pages safe) -->
+  <script crossorigin src="https://unpkg.com/recharts/umd/Recharts.min.js"></script>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-50">
+  <div id="root"></div>
+
+  <script type="text/javascript">
+    const { useState, useMemo } = React;
+
+    if (!window.Recharts) {
+      document.getElementById('root').innerHTML = '<div style="padding:20px;font-family:sans-serif;color:#b91c1c">Chart library failed to load. Please refresh the page.</div>';
+      return;
+    }
+
+    const {
+      BarChart,
+      Bar,
+      XAxis,
+      YAxis,
+      CartesianGrid,
+      Tooltip,
+      ResponsiveContainer
+    } = window.Recharts;
+
+    function PardonsAnalysis() {
+      const [selectedMetric, setSelectedMetric] = React.useState('race');
+
+      const rawData = `04/06/2023,Roberto V. Alvarez,Montgomery,26,59,Male,White,(0 to 5),,2,1
+04/06/2023,Francis J. Boyd,Philadelphia,50,74,Male,White,(0 to 5),,2,2
+04/06/2023,Frederick W. Clark,Philadelphia,29,50,Male,Black,(0 to 5),,1,5
+04/06/2023,Daryl L. Glasco,Chester,24,48,Male,Black,(0 to 5),,0,1
+04/06/2023,William L. Mackneer,Cumberland,52,81,Female,White,(0 to 5),,0,6
+04/06/2023,David L. Moore Jr.,Allegheny,,,,,(1 to 4),MG,,
+04/06/2023,Carl D. Selby,Philadelphia,37,61,Male,Black,(0 to 5),,1,1
+08/03/2023,Rose M. Boyd-Tolver,Berks,41,58,Female,Black,(0 to 5),,1,3
+08/03/2023,Keith T. Brewington,Philadelphia,28,55,Male,Black,(0 to 5),,1,1
+08/03/2023,Albert R. Brown,Philadelphia,23,72,Male,Black,(5 to 0),,1,1
+08/03/2023,Charles E. Brown,Philadelphia,37,67,Male,Black,(0 to 5),,1,1
+08/03/2023,Nicodemus L. Brown,Allegheny,21,43,Male,Black,(0 to 5),,0,1
+08/03/2023,Elizabeth Collazo,Northampton,43,54,Female,White,(0 to 5),,0,1
+08/03/2023,Roberto Cruz,Philadelphia,30,68,Male,White,(0 to 5),,2,2
+08/03/2023,Tanya A. Dacri,Philadelphia,21,55,Female,White,(0 to 5),,10,1
+08/03/2023,Robert F. Demon,Philadelphia,24,62,Male,Black,(0 to 5),,2,1`;
+
+      const cases = rawData.split('
+').map(line => {
+        const p = line.split(',');
+        return {
+          race: p[6],
+          sex: p[5],
+          violent: p[10] ? parseInt(p[10]) : 0,
+          vote: p[7],
+          timeServed: p[3] && p[4] ? parseInt(p[4]) - parseInt(p[3]) : null
+        };
+      }).filter(c => c.vote === '(0 to 5)');
+
+      const analysis = { byRace:{}, bySex:{}, byViolent:{}, byTime:{} };
+
+      cases.forEach(c => {
+        if (c.race) analysis.byRace[c.race] = (analysis.byRace[c.race] || 0) + 1;
+        if (c.sex) analysis.bySex[c.sex] = (analysis.bySex[c.sex] || 0) + 1;
+
+        const v = c.violent === 0 ? 'No violent charges'
+                : c.violent === 1 ? '1 violent charge'
+                : '2+ violent charges';
+        analysis.byViolent[v] = (analysis.byViolent[v] || 0) + 1;
+
+        if (c.timeServed) {
+          const t = c.timeServed < 25 ? '<25 years'
+                  : c.timeServed < 35 ? '25–34 years'
+                  : '35+ years';
+          analysis.byTime[t] = (analysis.byTime[t] || 0) + 1;
+        }
+      });
+
+      const metric = selectedMetric === 'race' ? analysis.byRace
+                    : selectedMetric === 'sex' ? analysis.bySex
+                    : selectedMetric === 'violent' ? analysis.byViolent
+                    : analysis.byTime;
+
+      const chartData = Object.entries(metric).map(([k,v]) => ({ category:k, count:v }));
+
+      return React.createElement('div',{className:'p-6 max-w-7xl mx-auto'},
+        React.createElement('h1',{className:'text-3xl font-bold mb-2'},'Pennsylvania Board of Pardons Voting Patterns'),
+        React.createElement('select',{className:'border px-3 py-2 rounded mb-4',value:selectedMetric,onChange:e=>setSelectedMetric(e.target.value)},
+          React.createElement('option',{value:'race'},'Race'),
+          React.createElement('option',{value:'sex'},'Sex'),
+          React.createElement('option',{value:'violent'},'Violent Charges'),
+          React.createElement('option',{value:'timeServed'},'Time Served')
+        ),
+        React.createElement(ResponsiveContainer,{width:'100%',height:320},
+          React.createElement(BarChart,{data:chartData},
+            React.createElement(CartesianGrid,{strokeDasharray:'3 3'}),
+            React.createElement(XAxis,{dataKey:'category'}),
+            React.createElement(YAxis,null),
+            React.createElement(Tooltip,null),
+            React.createElement(Bar,{dataKey:'count',fill:'#2563eb'})
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(PardonsAnalysis));
+  </script>
+</body>
+</html>
